@@ -1,0 +1,19 @@
+{
+  "name": "temu-rivals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NULLPOINT (temu_rivals) — a browser-based 1v1 arena FPS with an authoritative Node server.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "0.188.0",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.58.2"
+  }
+}

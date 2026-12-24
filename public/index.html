@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070b12">
+  <title>NULLPOINT — Arena FPS</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="NULLPOINT game view"></canvas>
+
+  <!-- full-screen vignette layers -->
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="damage-tint" aria-hidden="true"></div>
+  <div id="shield-tint" aria-hidden="true"></div>
+  <div id="flash-tint" aria-hidden="true"></div>
+
+  <!-- ============================== HUD ============================== -->
+  <div id="hud" class="hud" hidden>
+    <header class="hud-top">
+      <div class="hud-top-left">
+        <span class="brand-mini">NULLPOINT<span>//</span></span>
+        <span class="room-chip">ROOM <b id="hud-room">----</b></span>
+        <span class="mode-chip">RELAY-9 · 1V1</span>
+      </div>
+      <div class="hud-top-right">
+        <span id="mute-chip" class="mute-chip" hidden>MUTED [M]</span>
+      </div>
+    </header>
+
+    <div id="round-timer" class="round-timer" hidden>
+      <span id="timer-round">ROUND 1</span>
+      <b id="timer-clock">1:30</b>
+    </div>
+
+    <div id="waiting-banner" class="waiting-banner" hidden>
+      <span class="pulse-dot"></span>
+      <span>WAITING FOR CHALLENGER</span>
+      <span class="sep">/</span>
+      <span class="wait-hint">SHARE THE INVITE LINK — ESC FOR ROOM CODE</span>
+    </div>
+
+    <div id="elim-banner" class="elim-banner" hidden>
+      <span id="elim-kicker" class="eyebrow">TARGET DOWN</span>
+      <strong id="elim-name">ROOK</strong>
+    </div>
+
+    <div id="round-banner" class="round-banner" hidden>
+      <p id="round-kicker" class="eyebrow">ROUND 1 COMPLETE</p>
+      <h2 id="round-title">ROUND WON</h2>
+      <p class="round-sub">NEXT ROUND IN <b id="round-count">2.0</b></p>
+      <p id="round-score" class="round-score">YOU 1 — 0 RIVAL · FIRST TO 5</p>
+    </div>
+
+    <div id="phase-banner" class="phase-banner" hidden>
+      <p id="phase-kicker" class="eyebrow">MATCH STARTING</p>
+      <div id="phase-big" class="phase-big">3</div>
+      <p id="phase-sub" class="phase-sub">FIRST TO 5 ELIMINATIONS</p>
+    </div>
+
+    <div id="killfeed" class="killfeed" aria-live="polite"></div>
+
+    <div id="result" class="result" hidden>
+      <p id="result-kicker" class="eyebrow">MATCH COMPLETE</p>
+      <h2 id="result-title">VICTORY</h2>
+      <p id="result-sub" class="result-sub">YOU TOPPED THE BOARD</p>
+      <ol id="result-list" class="result-list"></ol>
+      <p class="result-next">NEXT MATCH IN <b id="result-next-count">5</b></p>
+    </div>
+
+    <div id="scoreboard" class="scoreboard" hidden>
+      <div class="scoreboard-head">
+        <div><span class="eyebrow">RELAY-9</span><h3>STANDINGS</h3></div>
+        <span class="scoreboard-target">FIRST TO <b id="board-target">10</b></span>
+      </div>
+      <div class="score-row score-row-labels">
+        <span>OPERATOR</span><span>K</span><span>D</span><span>STATUS</span>
+      </div>
+      <div id="board-rows"></div>
+      <p class="scoreboard-foot">TAB — HOLD TO VIEW</p>
+    </div>
+
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <span class="ch ch-t"></span>
+      <span class="ch ch-b"></span>
+      <span class="ch ch-l"></span>
+      <span class="ch ch-r"></span>
+      <span class="ch-dot"></span>
+      <span class="hitmarker hm-a"></span>
+      <span class="hitmarker hm-b"></span>
+      <span class="hitmarker hm-c"></span>
+      <span class="hitmarker hm-d"></span>
+    </div>
+
+    <footer class="hud-bottom">
+      <section class="vitals panel">
+        <div class="panel-corner"></div>
+        <div class="vitals-head">
+          <span class="callsign" id="hud-name">OPERATOR</span>
+          <span class="vitals-label">INTEGRITY</span>
+        </div>
+        <div class="health-row">
+          <span id="hud-health" class="health-num">150</span>
+          <div class="health-track">
+            <div id="health-fill" class="health-fill"></div>
+            <div class="health-ticks"></div>
+          </div>
+        </div>
+        <div class="vitals-foot">
+          <span id="shield-label" class="shield-label">SPAWN SHIELD</span>
+          <span id="kda-label" class="kda-label">0 K · 0 D</span>
+        </div>
+      </section>
+
+      <section class="weapon-dock">
+        <div id="loadout" class="loadout"></div>
+        <div class="ammo-panel panel">
+          <div class="ammo-top">
+            <div class="ammo-main">
+              <span id="ammo-count">20</span>
+              <span id="ammo-reserve">/ ∞</span>
+            </div>
+            <div class="ammo-meta">
+              <span id="weapon-slot-label">PRIMARY</span>
+              <b id="weapon-name">AR-9 ASSAULT RIFLE</b>
+            </div>
+          </div>
+          <div class="reload-track"><div id="reload-fill"></div></div>
+          <div class="ammo-bottom">
+            <span id="reload-label">READY</span>
+            <span id="grenade-label">FRAG × 2</span>
+          </div>
+        </div>
+      </section>
+    </footer>
+  </div>
+
+  <!-- ============================ DEATH ============================ -->
+  <div id="death-overlay" class="death-overlay" hidden>
+    <p class="eyebrow">SIGNAL LOST</p>
+    <h2>ELIMINATED</h2>
+    <p id="death-by" class="death-by">BY OPERATOR</p>
+    <div class="respawn-line">
+      <span>REDEPLOYING</span>
+      <b id="respawn-count">3.0</b>
+    </div>
+  </div>
+
+  <!-- ============================= GATE ============================= -->
+  <div id="gate" class="overlay gate" hidden>
+    <div class="gate-card">
+      <div class="gate-head">
+        <span class="eyebrow" id="gate-eyebrow">CONNECTED</span>
+        <span class="room-chip">ROOM <b id="gate-room">----</b></span>
+      </div>
+      <h2 id="gate-title">ENTER THE ARENA</h2>
+      <p id="gate-sub" class="gate-sub">Mouse is captured for aiming. Press ESC at any time to release it.</p>
+      <div class="controls-grid">
+        <div><kbd>W A S D</kbd><span>MOVE</span></div>
+        <div><kbd>MOUSE</kbd><span>AIM</span></div>
+        <div><kbd>LMB</kbd><span>FIRE / USE</span></div>
+        <div><kbd>E</kbd> / <kbd>RMB</kbd><span>SCOPE / FOCUS AIM</span></div>
+        <div><kbd>SHIFT</kbd><span>SPRINT</span></div>
+        <div><kbd>SPACE</kbd><span>JUMP</span></div>
+        <div><kbd>R</kbd><span>RELOAD</span></div>
+        <div><kbd>1 – 4</kbd><span>WEAPON SLOTS</span></div>
+        <div><kbd>C</kbd><span>SLIDE</span></div>
+        <div><kbd>F</kbd><span>QUICK MELEE</span></div>
+        <div><kbd>G</kbd><span>QUICK GRENADE</span></div>
+        <div><kbd>TAB</kbd><span>SCOREBOARD</span></div>
+        <div><kbd>M</kbd><span>MUTE AUDIO</span></div>
+      </div>
+      <button id="engage-btn" class="btn primary big">CLICK TO ENGAGE</button>
+      <div class="invite-box">
+        <label for="invite-url">INVITE LINK — OPEN IN A SECOND TAB OR SEND TO A FRIEND</label>
+        <div class="invite-row">
+          <code id="invite-url">—</code>
+          <button id="copy-btn" class="btn small" type="button">COPY</button>
+        </div>
+      </div>
+      <button id="leave-btn" class="btn ghost" type="button">LEAVE ROOM</button>
+    </div>
+  </div>
+
+  <!-- ============================= MENU ============================= -->
+  <div id="menu" class="overlay menu">
+    <div class="menu-grid">
+      <div class="menu-hero">
+        <div class="hero-kicker"><span class="pulse-dot"></span> ARENA PROTOCOL // BUILD 0.1</div>
+        <h1 class="logo" aria-label="NULLPOINT"><span>NULL</span>POINT</h1>
+        <p class="tagline">FOUR SLOTS. ONE ARENA.<br><em>NO SECOND CHANCES.</em></p>
+
+        <div class="loadout-preview" id="menu-loadout" aria-label="Starting loadout"></div>
+
+        <div class="map-stats">
+          <div><span>MAP</span><b>RELAY-9</b></div>
+          <div><span>MODE</span><b>1 V 1</b></div>
+          <div><span>SPAWNS</span><b>2</b></div>
+          <div><span>WIN CONDITION</span><b>FIRST TO 5</b></div>
+        </div>
+      </div>
+
+      <div class="menu-card">
+        <div class="card-glow" aria-hidden="true"></div>
+        <p class="eyebrow">OPERATOR ACCESS</p>
+        <h2>DEPLOYMENT</h2>
+
+        <label class="field-label" for="name-input">CALLSIGN</label>
+        <input id="name-input" class="field" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="ROOK" value="ROOK">
+
+        <label class="field-label" id="primary-label">PRIMARY WEAPON</label>
+        <div id="primary-picker" class="primary-picker" role="radiogroup" aria-labelledby="primary-label"></div>
+
+        <div id="invite-chip" class="invite-chip" hidden>
+          <span>INVITE DETECTED</span><b id="invite-code">----</b>
+        </div>
+
+        <button id="deploy-btn" class="btn primary big" type="button">QUICK MATCH</button>
+        <button id="create-btn" class="btn secondary" type="button">CREATE PRIVATE ROOM</button>
+        <p id="menu-error" class="menu-error" role="alert"></p>
+
+        <p class="menu-note">PVP NEEDS A SECOND PLAYER. HOST A ROOM, THEN SHARE THE INVITE LINK — IT WORKS IN ANOTHER TAB OR WITH ANYONE YOU SEND THE PUBLIC LINK TO.</p>
+
+        <div class="menu-controls">
+          <span><kbd>WASD</kbd> MOVE</span>
+          <span><kbd>LMB</kbd> FIRE</span>
+          <span><kbd>E</kbd> SCOPE</span>
+          <span><kbd>1–4</kbd> SLOTS</span>
+          <span><kbd>C</kbd> SLIDE</span>
+          <span><kbd>F</kbd> MELEE</span>
+          <span><kbd>G</kbd> FRAG</span>
+        </div>
+      </div>
+    </div>
+    <footer class="menu-foot">
+      <span>DESKTOP · MOUSE + KEYBOARD · HEADPHONES RECOMMENDED</span>
+      <span>NULLPOINT v0.1 — PVP PROTOTYPE</span>
+    </footer>
+  </div>
+
+  <div id="boot-error" class="boot-error" hidden></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
