@@ -653,7 +653,7 @@ export class Game {
         this.local.yaw = savedYaw;
         this.local.pitch = savedPitch;
         for (const pending of this.pending) {
-          stepMovement(this.local, pending.input, COLLIDERS, SIM_DT, MAP.ramps);
+          stepMovement(this.local, pending.input, COLLIDERS, SIM_DT, MAP.ramps, MAP.half);
         }
         if (this.pending.length === 0) {
           const err = Math.hypot(this.local.x - me.x, this.local.y - me.y, this.local.z - me.z);
@@ -740,7 +740,7 @@ export class Game {
     };
 
     if (movable) {
-      const result = stepMovement(this.local, input, COLLIDERS, SIM_DT, MAP.ramps);
+      const result = stepMovement(this.local, input, COLLIDERS, SIM_DT, MAP.ramps, MAP.half);
       this.pending.push({ seq: this.seq, input });
       if (this.pending.length > 30) this.pending.shift();
       if (result.landed) {

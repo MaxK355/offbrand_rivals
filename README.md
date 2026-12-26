@@ -52,7 +52,19 @@ PORT=9000 npm start
 | `G` | Quick grenade — throws without switching slots (unlimited grenades, 30s cooldown) |
 | `Tab` | Scoreboard |
 | `M` | Mute audio |
+| `V` | Start / stop the in-game recorder |
 | `Esc` | Release mouse / pause |
+
+## Recording your match
+
+NULLPOINT has a built-in match recorder, so you don't need an external screen recorder (which also tends to steal the mouse while you're playing):
+
+- Open the pause screen (`Esc`) and click **● START RECORDING [V]** — or while playing with the mouse captured, just press **`V`** (no need to release the mouse).
+- The first time, Chrome asks you to **share this tab**; pick **This Tab** and click Share. The tab is recorded with the full HUD, scoreboards, round banners and game audio. The **MIC ON/OFF** toggle (on by default) mixes your microphone into the clip too.
+- While recording, a red **● REC 0:00 · MIC** chip ticks in the top-right corner. Press **`V`** again (or click the button on the pause screen, or Chrome's own "Stop sharing") to stop.
+- The clip downloads automatically as `nullpoint-YYYYMMDD-HHMMSS.webm` in your Downloads folder. Open it in Chrome/Edge, QuickTime (with a WebM-capable player), VLC, or upload it to YouTube.
+
+Notes: the recorder uses the browser's tab-capture API, which works best in desktop **Chrome or Edge**. If tab capture isn't available the game falls back to recording the WebGL view only, without the HUD. Recording captures the whole tab as you see it, including the invite code and room code on the pause card if you open it, so close the pause card before doing anything you wouldn't want in the video.
 
 ## The first build
 

@@ -385,7 +385,7 @@ export class Room {
 
     const movable = player.engaged && player.alive && (this.state === 'live' || this.state === 'waiting');
     if (allowed && movable) {
-      stepMovement(player, input, COLLIDERS, SIM_DT, MAP.ramps);
+      stepMovement(player, input, COLLIDERS, SIM_DT, MAP.ramps, MAP.half);
     }
     // Shots queued by a burst fire on their own timer, not on the trigger.
     this.advanceBurst(player, now);

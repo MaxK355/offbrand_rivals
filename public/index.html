@@ -30,6 +30,7 @@
         <span class="mode-chip">RELAY-9 · 1V1</span>
       </div>
       <div class="hud-top-right">
+        <span id="rec-chip" class="rec-chip" hidden><i class="rec-dot"></i>REC <b id="rec-time">0:00</b><span id="rec-mic" class="rec-mic"></span></span>
         <span id="mute-chip" class="mute-chip" hidden>MUTED [M]</span>
       </div>
     </header>
@@ -175,7 +176,13 @@
         <div><kbd>G</kbd><span>QUICK GRENADE</span></div>
         <div><kbd>TAB</kbd><span>SCOREBOARD</span></div>
         <div><kbd>M</kbd><span>MUTE AUDIO</span></div>
+        <div><kbd>V</kbd><span>START / STOP RECORDING</span></div>
       </div>
+      <div class="rec-row">
+        <button id="rec-btn" class="btn small rec-btn" type="button">● START RECORDING [V]</button>
+        <button id="mic-btn" class="btn small mic-btn" type="button" aria-pressed="true">MIC ON</button>
+      </div>
+      <p id="rec-note" class="rec-note">RECORDS THIS TAB WITH THE HUD, GAME AUDIO AND YOUR MIC, THEN SAVES A .WEBM FILE TO YOUR DOWNLOADS</p>
       <button id="engage-btn" class="btn primary big">CLICK TO ENGAGE</button>
       <div class="invite-box">
         <label for="invite-url">INVITE LINK — OPEN IN A SECOND TAB OR SEND TO A FRIEND</label>
@@ -244,6 +251,7 @@
     </footer>
   </div>
 
+  <div id="rec-toast" class="rec-toast" role="status" hidden></div>
   <div id="boot-error" class="boot-error" hidden></div>
 </div>
 <script type="module" src="/src/main.js"></script>

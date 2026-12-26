@@ -78,6 +78,14 @@ export class UI {
     this.boardRows = $('board-rows');
     this.boardTarget = $('board-target');
     this.muteChip = $('mute-chip');
+    this.recChip = $('rec-chip');
+    this.recTime = $('rec-time');
+    this.recMic = $('rec-mic');
+    this.recBtn = $('rec-btn');
+    this.micBtn = $('mic-btn');
+    this.recNote = $('rec-note');
+    this.recToast = $('rec-toast');
+    this.recState = { recording: false, starting: false, micEnabled: true, micActive: false };
     this.damageTint = $('damage-tint');
     this.shieldTint = $('shield-tint');
     this.flashTint = $('flash-tint');
@@ -275,6 +283,60 @@ export class UI {
   hideGate() {
     this.gate.hidden = true;
     this.paused = false;
+  }
+
+  // ---- recorder UI -------------------------------------------------------
+  setRecording(state) {
+    const prev = this.recState;
+    this.recState = { ...prev, ...state };
+    const st = this.recState;
+    const active = st.recording || st.starting;
+    this.recChip.hidden = !st.recording;
+    this.recChip.classList.toggle('no-mic', !st.micActive);
+    if (st.recording) {
+      this.recMic.textContent = st.micActive ? '· MIC' : '';
+      this.updateRecordingClock(st.elapsed || 0);
+    }
+    if (this.recBtn) {
+      this.recBtn.classList.toggle('recording', !!st.recording);
+      this.recBtn.textContent = st.starting
+        ? 'WAITING FOR SHARE…'
+        : (st.recording ? '■ STOP RECORDING [V]' : '● START RECORDING [V]');
+      this.recBtn.disabled = !!st.starting;
+    }
+    if (this.micBtn) {
+      this.micBtn.textContent = st.micEnabled ? 'MIC ON' : 'MIC OFF';
+      this.micBtn.classList.toggle('off', !st.micEnabled);
+      this.micBtn.setAttribute('aria-pressed', String(!!st.micEnabled));
+    }
+    if (this.recNote) {
+      if (st.error === 'unsupported') {
+        this.recNote.textContent = 'RECORDING IS NOT SUPPORTED IN THIS BROWSER. TRY CHROME OR EDGE ON DESKTOP.';
+      } else if (st.recording) {
+        this.recNote.textContent = st.tabCapture
+          ? 'RECORDING THIS TAB. PRESS V OR CLICK BELOW TO STOP AND SAVE THE CLIP.'
+          : 'RECORDING THE GAME VIEW (NO HUD IN THIS BROWSER). PRESS V TO STOP AND SAVE.';
+      } else if (!active) {
+        this.recNote.textContent = 'RECORDS THIS TAB WITH THE HUD, GAME AUDIO AND YOUR MIC, THEN SAVES A .WEBM FILE TO YOUR DOWNLOADS';
+      }
+    }
+  }
+
+  updateRecordingClock(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    this.recTime.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  notify(text, { tone = 'info', duration = 4200 } = {}) {
+    if (!this.recToast) return;
+    clearTimeout(this._toastTimer);
+    this.recToast.textContent = text;
+    this.recToast.dataset.tone = tone;
+    this.recToast.hidden = false;
+    this.recToast.classList.remove('pop');
+    void this.recToast.offsetWidth;
+    this.recToast.classList.add('pop');
+    this._toastTimer = setTimeout(() => { this.recToast.hidden = true; }, duration);
   }
 
   setPaused(paused) {

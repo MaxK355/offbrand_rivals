@@ -5,6 +5,7 @@ import { UI } from './ui.js';
 import { AudioSystem } from './audio.js';
 import { Network } from './net.js';
 import { Game } from './game.js';
+import { Recorder } from './recorder.js';
 
 function boot() {
   const canvas = document.getElementById('scene');
@@ -67,8 +68,37 @@ function boot() {
     viewmodel,
     network: net,
   });
+  // In-game match recorder: V toggles it, and the pause/gate card has buttons.
+  const recorder = new Recorder({
+    canvas,
+    onChange: (state) => {
+      ui.setRecording(state);
+      if (state.error === 'unsupported') ui.notify('RECORDING IS NOT SUPPORTED IN THIS BROWSER', { tone: 'warn' });
+      else if (state.error === 'cancelled') ui.notify('RECORDING CANCELLED');
+      else if (state.saved) {
+        const secs = Math.round(state.seconds || 0);
+        const mb = ((state.bytes || 0) / 1_048_576).toFixed(1);
+        ui.notify(`RECORDING SAVED · ${state.saved} · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} · ${mb} MB`, { tone: 'ok', duration: 6000 });
+      } else if (state.recording) {
+        ui.notify(state.tabCapture ? 'RECORDING STARTED · PRESS V TO STOP' : 'RECORDING STARTED (GAME VIEW ONLY)', { tone: 'rec', duration: 3200 });
+      }
+    },
+  });
+  ui.setRecording({
+    micEnabled: recorder.micEnabled,
+    recording: false,
+    starting: false,
+    micActive: false,
+  });
+  const toggleRecording = () => {
+    if (recorder.busy) recorder.stop();
+    else recorder.start();
+  };
+  ui.recBtn?.addEventListener('click', () => { audio.resume(); audio.ui(); toggleRecording(); });
+  ui.micBtn?.addEventListener('click', () => { audio.resume(); audio.ui(); recorder.setMicEnabled(!recorder.micEnabled); });
+
   // Small debug handle used by the automated browser checks.
-  window.__NULLPOINT__ = { game, net, ui, audio, world, camera };
+  window.__NULLPOINT__ = { game, net, ui, audio, world, camera, recorder };
 
   const params = new URLSearchParams(location.search);
   const roomParam = (params.get('room') || '').trim().toUpperCase();
@@ -154,9 +184,18 @@ function boot() {
   });
 
   ui.leaveBtn.addEventListener('click', () => {
-    net.close();
-    game.deactivate();
-    location.href = location.pathname;
+    const finish = () => {
+      net.close();
+      game.deactivate();
+      location.href = location.pathname;
+    };
+    if (recorder.recording) {
+      // Give the recorder a moment to finalise and save the clip before leaving.
+      recorder.stop();
+      setTimeout(finish, 350);
+    } else {
+      finish();
+    }
   });
 
   ui.copyBtn.addEventListener('click', async () => {
@@ -203,11 +242,28 @@ function boot() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyM' && !e.repeat) {
+    if (e.repeat) return;
+    if (e.code === 'KeyM') {
       audio.resume();
       const muted = audio.toggleMuted();
       ui.setMuted(muted);
+    } else if (e.code === 'KeyV' && game.active) {
+      // Works while the mouse is captured: no need to leave pointer lock.
+      e.preventDefault();
+      audio.resume();
+      audio.ui();
+      toggleRecording();
     }
+  });
+
+  // Keep the on-screen clock ticking while recording.
+  setInterval(() => {
+    if (recorder.recording) ui.updateRecordingClock(recorder.elapsed());
+  }, 250);
+
+  // Best effort: end and save the clip if the page is closed mid-recording.
+  window.addEventListener('pagehide', () => {
+    if (recorder.recording) recorder.stop();
   });
 
   window.addEventListener('resize', () => {

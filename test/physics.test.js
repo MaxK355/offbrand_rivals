@@ -333,3 +333,55 @@ test('double jump follows movement keys relative to the cursor', () => {
   assert.ok(body3.vx < -8, `no-key redirect vx=${body3.vx}`);
   assert.ok(Math.abs(body3.vz) < 0.1, `no-key redirect vz=${body3.vz}`);
 });
+
+test('a fists double jump from the ramp top cannot leave the arena', () => {
+  const lim = MAP.half - PLAYER_RADIUS;
+  // East ramp top lip sits against the east perimeter wall. Face the wall (+X).
+  const run = (startX, startZ, yaw, forwardKey) => {
+    const body = makeBody(startX, 5.2, startZ, yaw);
+    body.grounded = true;
+    let maxY = 0;
+    let maxAbsX = 0;
+    let maxAbsZ = 0;
+    for (let i = 0; i < 300; i++) {
+      // Jump, then press jump again around the apex for the double jump.
+      const jump = i === 1 || (i >= 26 && i < 33);
+      stepMovement(body, idle({ [forwardKey]: true, sprint: true, jump, doubleJump: true }), COLLIDERS, SIM_DT, MAP.ramps, MAP.half);
+      maxY = Math.max(maxY, body.y);
+      maxAbsX = Math.max(maxAbsX, Math.abs(body.x));
+      maxAbsZ = Math.max(maxAbsZ, Math.abs(body.z));
+      assert.ok(body.x >= -lim - 1e-6 && body.x <= lim + 1e-6, `frame ${i}: x=${body.x.toFixed(3)} left the arena`);
+      assert.ok(body.z >= -lim - 1e-6 && body.z <= lim + 1e-6, `frame ${i}: z=${body.z.toFixed(3)} left the arena`);
+    }
+    return { body, maxY, maxAbsX, maxAbsZ };
+  };
+
+  // The jump really does clear the 7m perimeter wall height (this is the bug).
+  const east = run(8.6, 3.6, -Math.PI / 2, 'up');
+  assert.ok(east.maxY > MAP.wallHeight, `jump peaked at ${east.maxY.toFixed(2)}m, expected > ${MAP.wallHeight}m`);
+  assert.ok(east.maxAbsX <= lim + 1e-6, `east: max |x| = ${east.maxAbsX}`);
+
+  // Mirrored north-west ramp against the west wall.
+  const west = run(-8.6, -3.6, Math.PI / 2, 'up');
+  assert.ok(west.maxY > MAP.wallHeight);
+  assert.ok(west.maxAbsX <= lim + 1e-6, `west: max |x| = ${west.maxAbsX}`);
+
+  // Straight off the 5.2m high ground toward the north wall (double jump, no ramp).
+  const north = run(0, -1.4, 0, 'up');
+  assert.ok(north.maxAbsZ <= lim + 1e-6, `north: max |z| = ${north.maxAbsZ}`);
+  assert.ok(north.body.z >= -lim - 1e-6);
+});
+
+test('the 0.42m ledge step-up still works as designed', () => {
+  // Walk into a box whose top is within RAMP_STEP of the player's feet: the
+  // player steps up onto it instead of being blocked.
+  const ledge = {
+    id: 'ledge', minX: 1, maxX: 3, minY: 0, maxY: 0.36, minZ: -1, maxZ: 1,
+  };
+  const body = makeBody(0, 0, 0, -Math.PI / 2); // facing +X
+  body.grounded = true;
+  for (let i = 0; i < 30; i++) stepMovement(body, idle({ up: true, yaw: -Math.PI / 2 }), [ledge], SIM_DT);
+  assert.ok(body.x > 1.3, `walked onto the ledge (x=${body.x.toFixed(2)})`);
+  assert.equal(body.y, 0.36, 'feet are on top of the ledge');
+  assert.equal(body.grounded, true);
+});

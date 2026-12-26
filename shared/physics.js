@@ -84,7 +84,9 @@ function overlapsHorizontally(x, z, r, box) {
 }
 
 // Axis-separated AABB collision. The body position is at the player's feet.
-export function stepMovement(body, input, colliders, dt, ramps = []) {
+// `bounds` (the arena half-size) is a hard horizontal limit so that jumping
+// or being blasted over a perimeter wall can never put a player outside the map.
+export function stepMovement(body, input, colliders, dt, ramps = [], bounds = null) {
   body.yaw = input.yaw;
   body.pitch = clamp(input.pitch, -1.5, 1.5);
 
@@ -288,6 +290,20 @@ export function stepMovement(body, input, colliders, dt, ramps = []) {
       body.vz = 0;
       break;
     }
+  }
+
+  // --- Arena bounds ---
+  // The perimeter walls are 7m tall, but a double jump (or grenade boost) from
+  // the 5.2m ramp/high ground clears them. Clamp horizontally at the inner
+  // face of the walls after collision so nobody can leave the arena, at any
+  // height. The ledge step-up (RAMP_STEP) still works as designed, including
+  // onto the wall's top edge.
+  if (bounds != null) {
+    const lim = bounds - r;
+    if (body.x > lim) { body.x = lim; if (body.vx > 0) body.vx = 0; }
+    else if (body.x < -lim) { body.x = -lim; if (body.vx < 0) body.vx = 0; }
+    if (body.z > lim) { body.z = lim; if (body.vz > 0) body.vz = 0; }
+    else if (body.z < -lim) { body.z = -lim; if (body.vz < 0) body.vz = 0; }
   }
 
   // --- Y axis ---
